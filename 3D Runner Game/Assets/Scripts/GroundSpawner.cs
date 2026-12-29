@@ -22,7 +22,20 @@ public class GroundSpawner : MonoBehaviour
         InvokeRepeating("SpawnGround", 1f, 0.8f);
     }
 
+    private void Update()
+    {
+        if(GameManager.instance.gameOver == true)
+        {
+            StopSpawning();
+        }
+    }
 
+    void StopSpawning()
+    {
+        CancelInvoke("SpawnGround");
+        CancelInvoke("SpawnGroundRight");
+        CancelInvoke("SpawnGroundLeft");
+    }
     void InitialGround(int var)
     {
         Vector3 pos = lastPos;

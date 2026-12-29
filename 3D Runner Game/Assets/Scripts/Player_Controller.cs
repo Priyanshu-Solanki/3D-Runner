@@ -17,6 +17,7 @@ public class Player_Controller : MonoBehaviour
     float swipedistance;
 
     [SerializeField] float tiltSpeed;
+    [SerializeField] float horizontalSpeed;
 
     public static Player_Controller instance;
     public Rigidbody rb;
@@ -42,7 +43,7 @@ public class Player_Controller : MonoBehaviour
     }
     void Start()
     {
-        rb.velocity = Vector3.forward * speed;
+        rb.velocity = transform.forward * speed;
         movingDirection = 0;
         curr = capsuleCollider.height;
     }
@@ -50,47 +51,75 @@ public class Player_Controller : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        Debug.DrawRay(transform.position, Vector3.down, Color.red);
 
-        if (!Physics.Raycast(transform.position, Vector3.down, 1f))
+        if(GameManager.instance.gameOver == true)
         {
-              //gameOver;
+            GameOver();
         }
 
-        
-    
 
-        if (Input.GetMouseButtonDown(0))
+        if(GameManager.instance.gameOver == false)
         {
-            startPos = Input.mousePosition;
-            startTime = Time.time;
-        }
-        else if (Input.GetMouseButtonUp(0))
-        {
-            endPos = Input.mousePosition;
-            endTime = Time.time;
-
-            swipetime = endTime - startTime;
-            swipedistance = (endPos - startPos).magnitude;
-
-            if (swipetime < maxTime && swipedistance > minDistance)
+            if (rb.velocity.magnitude < speed)
             {
-                Swipe();
+                rb.velocity = transform.forward * speed;
+            }
+            Debug.DrawRay(transform.position, Vector3.down, Color.red);
+
+            if (!Physics.Raycast(transform.position, Vector3.down, 1f))
+            {
+                //gameOver;
             }
 
 
+
+
+            if (Input.GetMouseButtonDown(0))
+            {
+                startPos = Input.mousePosition;
+                startTime = Time.time;
+            }
+            else if (Input.GetMouseButtonUp(0))
+            {
+                endPos = Input.mousePosition;
+                endTime = Time.time;
+
+                swipetime = endTime - startTime;
+                swipedistance = (endPos - startPos).magnitude;
+
+                if (swipetime < maxTime && swipedistance > minDistance)
+                {
+                    Swipe();
+                    rb.velocity = transform.forward * speed;
+                }
+
+
+            }
+            if (Time.time - t1 > 0.8f && t1 != 0)
+            {
+                capsuleCollider.height = curr;
+                rb.useGravity = true;
+                t1 = 0;
+            }
         }
-        if (Time.time - t1 > 0.8f && t1 != 0)
-        {
-            capsuleCollider.height = curr;
-            rb.useGravity = true;
-            t1 = 0;
-        }
+        
     }
 
     private void FixedUpdate()
     {
-        transform.Translate(Time.deltaTime * tiltSpeed * Input.acceleration.x, 0f, 0f);
+        if(Input.acceleration.x > 0.25f || Input.acceleration.x < -0.25f)
+        {
+            if(Input.acceleration.x < 0.1f)
+            {
+                transform.Translate(Time.deltaTime * -tiltSpeed, 0f, 0f);
+            }
+            else
+            {
+                transform.Translate(Time.deltaTime * tiltSpeed, 0f, 0f);
+            }
+        }
+        
+        transform.Translate(Time.deltaTime * horizontalSpeed * Input.GetAxis("Horizontal"), 0f, 0f);
     }
     public void Roll()
     {
@@ -107,9 +136,7 @@ public class Player_Controller : MonoBehaviour
         capsuleCollider.height = 0.2f;
         animator.SetTrigger("Jump");
         rb.useGravity = true;
-        t1 = Time.time;
-
-        
+        t1 = Time.time;    
     }
 
     void Swipe()
@@ -123,7 +150,7 @@ public class Player_Controller : MonoBehaviour
                 
                 if(movingDirection == 0)
                 {
-                    rb.velocity = Vector3.right * speed;
+                    //rb.velocity = Vector3.right * speed;
                     transform.Rotate(0f, 90f, 0f);
                     Camera.main.transform.Rotate(10f,90f,-10f);
                     CameraFollow.instance.Right();
@@ -131,7 +158,7 @@ public class Player_Controller : MonoBehaviour
                 }
                 else if(movingDirection == 2)
                 {
-                    rb.velocity = Vector3.forward * speed;
+                    //rb.velocity = Vector3.forward * speed;
                     transform.Rotate(0f, 90f, 0f);
                     Camera.main.transform.Rotate(10f, 90f, -10f);
                     CameraFollow.instance.Straight();
@@ -143,7 +170,7 @@ public class Player_Controller : MonoBehaviour
                 Debug.Log("Left");
                 if (movingDirection == 0)
                 {
-                    rb.velocity = Vector3.left * speed;
+                    //rb.velocity = Vector3.left * speed;
                     transform.Rotate(0f, -90f, 0f);
                     Camera.main.transform.Rotate(10f, -90f, 10f);
                     CameraFollow.instance.Left();
@@ -151,7 +178,7 @@ public class Player_Controller : MonoBehaviour
                 }
                 else if (movingDirection == 1)
                 {
-                    rb.velocity = Vector3.forward * speed;
+                    //rb.velocity = Vector3.forward * speed;
                     Camera.main.transform.Rotate(10f, -90f, 10f);
                     CameraFollow.instance.Straight();
                     transform.Rotate(0f, -90f, 0f);
@@ -178,9 +205,9 @@ public class Player_Controller : MonoBehaviour
     {
         //Debug.Log(collision.gameObject.name);
 
-        if (collision.gameObject.tag == "Fence")
+        if (collision.gameObject.tag == "Obstacle")
         {
-            animator.SetBool("Death", true);
+            GameManager.instance.gameOver = true;
         }
     }
 
@@ -194,13 +221,17 @@ public class Player_Controller : MonoBehaviour
             Destroy(other.gameObject);
         }
 
-        if (other.gameObject.tag == "Fence")
+        if (other.gameObject.tag == "Obstacle")
         {
-            animator.SetBool("Death", true);
-            Camera.main.GetComponent<CameraFollow>().enabled = false;
+            GameManager.instance.gameOver = true;
         }
     }
-
+    public void GameOver()
+    {
+        animator.SetBool("Death", true);
+        Camera.main.GetComponent<CameraFollow>().enabled = false;
+        rb.velocity = Vector3.zero;
+    }
     private void Disable(GameObject obj)
     {
         obj.SetActive(false);
